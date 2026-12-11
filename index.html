@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1f24">
+<title>Alerta Posada</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f2ef;--card:#fff;--ink:#1c1f24;--mut:#5f6670;--line:#dcd9d3;
+  --verde:#2e7d4f;--amarillo:#e0b000;--ambar:#e36c09;--rojo:#c62828;--acc:#24527a;
+  --r:12px;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c1f24;--ink:#eceae6;--mut:#a3a9b2;--line:#30353c;--acc:#7fb0dc}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+#sync{font-size:12px;color:var(--mut);text-align:right}
+main{padding:12px 14px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 2px 10px;font:600 12px system-ui;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 12px}
+h2{font-size:15px;margin:18px 2px 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h3{font-size:16px;margin:0 0 6px}
+.mut{color:var(--mut);font-size:14px}
+.nivel{border-radius:var(--r);padding:18px 16px;color:#fff;margin-bottom:12px}
+.nivel .n{font-size:30px;font-weight:800;letter-spacing:.02em}
+.nivel .a{font-size:16px;margin-top:4px;font-weight:600}
+.nivel .c{margin-top:10px;font-size:15px;background:rgba(0,0,0,.18);border-radius:8px;padding:8px 10px}
+.v-verde{background:var(--verde)}.v-amarillo{background:var(--amarillo);color:#1c1f24}.v-ambar{background:var(--ambar)}.v-rojo{background:var(--rojo)}
+.v-amarillo .c{background:rgba(255,255,255,.35)}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;vertical-align:middle}
+.chip.amarillo{background:var(--amarillo);color:#1c1f24}.chip.ambar{background:var(--ambar)}.chip.rojo{background:var(--rojo)}.chip.gris{background:#8a9099}
+.alerta{border-left:5px solid var(--line)}
+.alerta.amarillo{border-left-color:var(--amarillo)}.alerta.ambar{border-left-color:var(--ambar)}.alerta.rojo{border-left-color:var(--rojo)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:600 15px system-ui;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.w{width:100%}
+.btn.s{padding:6px 10px;font-size:13px}
+.btn.rojo{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.btn:disabled{opacity:.5}
+ul.l{margin:6px 0 0;padding-left:20px}ul.l li{margin:4px 0}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:80px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--card);color:var(--ink);padding:10px;font:600 14px system-ui}
+.seg button.on.amarillo{background:var(--amarillo);color:#1c1f24}.seg button.on.ambar{background:var(--ambar);color:#fff}.seg button.on.rojo{background:var(--rojo);color:#fff}.seg button.on.def{background:var(--acc);color:#fff}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}.tabla td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}
+details{border-top:1px solid var(--line);padding:8px 0}details:first-of-type{border-top:0}
+summary{font-weight:700;cursor:pointer}
+.banner{background:#fff3cd;color:#5c4400;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+.err{background:#fdecea;color:#7a1c1c}
+.pers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pers div{background:var(--bg);border-radius:10px;padding:8px;font-size:13px}
+.pers b{display:block;font-size:14px}
+a{color:var(--acc)}
+.tel{text-decoration:none;font-weight:700}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1f24;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:90%}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.check input{width:22px;height:22px;flex:none;margin-top:1px}
+.lock{max-width:420px;margin:40px auto}
+</style>
+</head>
+<body>
+<header><h1>Alerta Posada</h1><div id="sync"></div></header>
+<main id="main"></main>
+<nav id="nav" hidden>
+  <button data-v="estado" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Estado</button>
+  <button data-v="actuar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>Actuar</button>
+  <button data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg>Plan</button>
+  <button data-v="registro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Registro</button>
+  <button data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ajustes</button>
+</nav>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const b64ToBytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const utf8b64=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
+const b64utf8=b=>new TextDecoder().decode(b64ToBytes(b.replace(/\s/g,"")));
+const hoyISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const ahoraISO=()=>{const d=new Date(),o=-d.getTimezoneOffset(),p=n=>String(Math.floor(Math.abs(n))).padStart(2,"0");return new Date(d.getTime()+o*6e4).toISOString().slice(0,19)+(o>=0?"+":"-")+p(o/60)+":"+p(o%60)};
+const dias=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const fFecha=s=>s?new Date(s.length<=10?s+"T12:00":s).toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric"}):"";
+const fHora=s=>s?new Date(s).toLocaleString("es-ES",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+const hace=ms=>{const m=Math.round((Date.now()-ms)/6e4);if(m<1)return"ahora";if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<48)return`hace ${h} h`;return`hace ${Math.round(h/24)} días`};
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3500)};
+const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);
+const NOMBRE={verde:"VERDE",amarillo:"AMARILLO",ambar:"ÁMBAR",rojo:"ROJO"};
+const USUARIOS={raul:"Raúl",jorge:"Jorge",cesar:"César"};
+const SITU={madrid:"En casa (Madrid)",trabajo:"En el trabajo (Madrid)",viaje:"De viaje en España",extranjero:"En el extranjero",camino:"En camino a la posada",posada:"En la posada",torrelavega:"En Torrelavega",reunion:"En punto de reunión",refugio:"Refugio en casa (plan C)"};
+
+/* ---------- estado global ---------- */
+let CFG=LS.get("pa.cfg",null);           // {gh:{token,owner,repo,branch,path}, ntfy:{server,topic}, contenido, id}
+let REG=LS.get("pa.reg",null);           // {data, sha, at}
+let USER=LS.get("pa.user","");
+let VISTA="estado", ONLINE=navigator.onLine, ERR="";
+
+/* ---------- cifrado ---------- */
+async function descifrar(enc,pass){
+  const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64ToBytes(enc.salt),iterations:enc.iter||250000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64ToBytes(enc.iv)},key,b64ToBytes(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function cargarConfigRemota(){
+  const r=await fetch("config.enc.json?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok)throw new Error("No se encuentra config.enc.json");
+  return r.json();
+}
+async function actualizarConfig(){ // si hay una config nueva publicada, se aplica con la clave guardada
+  const pass=LS.get("pa.pass","");if(!pass||!navigator.onLine)return;
+  try{const enc=await cargarConfigRemota();if(CFG&&enc.id===CFG.id)return;
+    const c=await descifrar(enc,pass);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);toast("Contenido del plan actualizado");render();}catch(e){}
+}
+
+/* ---------- GitHub ---------- */
+function ghURL(){const g=CFG.gh;return`https://api.github.com/repos/${g.owner}/${g.repo}/contents/${g.path||"registro.json"}`}
+function ghHead(){return{Authorization:"Bearer "+CFG.gh.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+async function leer(){
+  const r=await fetch(ghURL()+"?ref="+(CFG.gh.branch||"main")+"&t="+Date.now(),{headers:ghHead(),cache:"no-store"});
+  if(r.status===401)throw new Error("Token de GitHub no válido o caducado");
+  if(!r.ok)throw new Error("GitHub respondió "+r.status);
+  const j=await r.json();
+  return{data:JSON.parse(b64utf8(j.content)),sha:j.sha,at:Date.now()};
+}
+async function sincronizar(silencioso){
+  if(!CFG)return;
+  try{REG=await leer();LS.set("pa.reg",REG);ERR="";ONLINE=true}
+  catch(e){ERR=e.message;ONLINE=navigator.onLine;if(!silencioso)toast("Sin sincronizar: "+e.message)}
+  render();
+}
+async function guardar(mutar,mensaje){
+  if(!USER){toast("Elige quién eres en Ajustes");return false}
+  for(let i=0;i<4;i++){
+    let cur;try{cur=await leer()}catch(e){toast("No se ha guardado: "+e.message+". Usa el mensaje por SMS.");return false}
+    const data=structuredClone(cur.data);
+    const texto=mutar(data);
+    data.bitacora=data.bitacora||[];data.bitacora.push({ts:ahoraISO(),autor:USUARIOS[USER],texto:texto||mensaje});
+    if(data.bitacora.length>400)data.bitacora=data.bitacora.slice(-400);
+    const body={message:`[${USUARIOS[USER]}] ${mensaje}`,content:utf8b64(JSON.stringify(data,null,1)),sha:cur.sha,branch:CFG.gh.branch||"main"};
+    const r=await fetch(ghURL(),{method:"PUT",headers:{...ghHead(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok){MODAL=false;const j=await r.json();REG={data,sha:j.content.sha,at:Date.now()};LS.set("pa.reg",REG);render();toast("Guardado y avisado");return true}
+    if(r.status!==409&&r.status!==422){toast("No se ha guardado: GitHub "+r.status);return false}
+  }
+  toast("Conflicto al guardar; inténtalo de nuevo");return false;
+}
+
+/* ---------- reglas del plan ---------- */
+function vivo(a,hoy){
+  if(a.estado!=="activo")return false;
+  if(a.nivel!=="amarillo")return true;
+  return dias(a.ultimo_hecho,hoy)<=15&&dias(a.ultima_escalada,hoy)<=30;
+}
+function quedan(a,hoy){return Math.min(15-dias(a.ultimo_hecho,hoy),30-dias(a.ultima_escalada,hoy))}
+function evaluar(reg){
+  const hoy=hoyISO(),al=(reg?.alertas)||[];
+  const act=al.filter(a=>vivo(a,hoy));
+  const rojos=act.filter(a=>a.nivel==="rojo"),ambs=act.filter(a=>a.nivel==="ambar"),ams=act.filter(a=>a.nivel==="amarillo");
+  const caducados=al.filter(a=>a.estado==="activo"&&a.nivel==="amarillo"&&!vivo(a,hoy));
+  let nivel="verde",plazo=null,limite=null,motivo="";
+  if(rojos.length){nivel="rojo";const t=Math.min(...rojos.map(a=>Date.parse(a.declarado||a.fecha_alta+"T00:00")));limite=t+12*36e5;motivo=rojos.map(a=>a.titulo).join(" · ")}
+  else if(ambs.length||ams.length>=5){nivel="ambar";
+    const ls=ambs.map(a=>Date.parse(a.declarado||a.fecha_alta+"T00:00")+(a.plazo_h||48)*36e5);
+    plazo=Math.min(48,...ambs.map(a=>a.plazo_h||48));
+    limite=ls.length?Math.min(...ls):null;
+    motivo=ambs.length?ambs.map(a=>a.titulo).join(" · "):`Acumulación: ${ams.length} amarillos activos`}
+  else if(ams.length){nivel="amarillo";motivo=`${ams.length} de 5 amarillos activos`+(ams.length>=3?" · revisión logística semanal":"")}
+  return{nivel,plazo,limite,motivo,act,rojos,ambs,ams,caducados,hoy};
+}
+function cuentaAtras(lim){
+  if(!lim)return"";const ms=lim-Date.now();
+  if(ms<=0)return`Plazo vencido el ${fHora(new Date(lim).toISOString())}`;
+  const h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+  return`Quedan ${h} h ${m} min · hasta ${fHora(new Date(lim).toISOString())}`;
+}
+
+/* ---------- vistas ---------- */
+function vEstado(){
+  const C=CFG.contenido,R=REG?.data,E=evaluar(R),N=C.niveles[E.nivel];
+  let h="";
+  if(!REG)h+=`<div class="banner">Aún no hay datos. Pulsa Sincronizar con conexión.</div>`;
+  else if(ERR||!navigator.onLine)h+=`<div class="banner">Sin conexión con el registro${ERR?" ("+esc(ERR)+")":""}. Datos de ${hace(REG.at)}. Si no hay comunicaciones, aplica el plan por observación directa.</div>`;
+  let accion=N.accion;
+  if(E.nivel==="ambar"&&E.plazo)accion=`Salida preventiva a la posada en < ${E.plazo} h.`;
+  h+=`<div class="nivel v-${E.nivel}"><div class="n">${NOMBRE[E.nivel]}</div><div class="a">${esc(accion)}</div>
+    ${E.motivo?`<div class="mut" style="color:inherit;opacity:.9;margin-top:4px">${esc(E.motivo)}</div>`:""}
+    ${E.nivel==="rojo"?`<div class="c">Espera máxima de 12 h · ${esc(cuentaAtras(E.limite))}</div>`:""}
+    ${E.nivel==="ambar"&&E.limite?`<div class="c">${esc(cuentaAtras(E.limite))}</div>`:""}
+  </div>`;
+  h+=`<div class="row" style="margin-bottom:12px"><button class="btn p" style="flex:1" onclick="ir('actuar')">Qué hacer ahora</button><button class="btn" style="flex:1" onclick="dlgMensaje()">Mensaje único</button></div>`;
+  // personas
+  const P=R?.personas||{};
+  h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3>Dónde estamos</h3><button class="btn s" onclick="dlgSitu()">Actualizar la mía</button></div><div class="pers">`+
+    Object.keys(USUARIOS).map(k=>{const p=P[k]||{};return`<div><b>${USUARIOS[k]}</b>${esc(SITU[p.estado]||"—")}${p.nota?`<br><span class="mut">${esc(p.nota)}</span>`:""}${p.ts?`<br><span class="mut">${esc(fHora(p.ts))}</span>`:""}</div>`}).join("")+`</div></div>`;
+  // alertas activas
+  h+=`<h2>Alertas activas (${E.act.length})</h2>`;
+  if(!E.act.length)h+=`<div class="card mut">Ninguna alerta activa.</div>`;
+  for(const a of [...E.rojos,...E.ambs,...E.ams])h+=tarjetaAlerta(a,E.hoy,true);
+  if(E.caducados.length)h+=`<div class="card"><b>Amarillos caducados pendientes de cerrar:</b> ${E.caducados.map(a=>esc(a.titulo)).join(", ")}. <span class="mut">Ya no cuentan para el nivel.</span></div>`;
+  if(R?.sistema)h+=`<div class="card mut">Última revisión automática: ${esc(fHora(R.sistema.ultima_revision))} — ${esc(R.sistema.resultado||"")}<br>Reglas v${esc(R.sistema.version_reglas||"")} · contenido del plan v${esc(C.version_plan)}</div>`;
+  return h;
+}
+function tarjetaAlerta(a,hoy,acciones){
+  const chip=`<span class="chip ${a.estado==="activo"?a.nivel:"gris"}">${NOMBRE[a.nivel]}${a.nivel==="ambar"&&a.plazo_h?" "+a.plazo_h+" h":""}</span>`;
+  let vida="";
+  if(a.estado==="activo"&&a.nivel==="amarillo"){const q=quedan(a,hoy);vida=q>=0?`Caduca en ${q} días si no hay hechos nuevos ni escalada`:"Caducado"}
+  if(a.estado==="activo"&&a.nivel!=="amarillo"){
+    if(a.fecha_cese){const d=dias(a.fecha_cese,hoy),n=a.nivel==="rojo"?14:7;vida=`Cesado el ${fFecha(a.fecha_cese)} · ${d} de ${n} días sin recaída`+(d>=n?(a.nivel==="rojo"?" · procede evaluar el paso a ámbar":" · procede cerrar y volver"):"")}
+    else vida=`Declarado ${fHora(a.declarado)||fFecha(a.fecha_alta)} · sin cese`+(dias(a.fecha_alta,hoy)>30&&a.nivel==="ambar"?" · más de 30 días: revisión conjunta":"");
+  }
+  if(a.estado!=="activo")vida=`${a.estado==="descartado"?"Descartado":"Cerrado"} el ${fFecha(a.fecha_fin)}${a.motivo_fin?" · "+a.motivo_fin:""}`;
+  const fu=(a.fuentes||[]).map(f=>`<li>${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.t||f.url)}</a>`:esc(f.t)}${f.oficial?" <b>(oficial)</b>":""}</li>`).join("");
+  return`<div class="card alerta ${a.estado==="activo"?a.nivel:""}">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(a.titulo)}</h3>${chip}</div>
+    <div class="mut">${esc(a.ambito)}</div>
+    <div class="mut">Alta ${fFecha(a.fecha_alta)} · último hecho ${fFecha(a.ultimo_hecho)} · escalada ${fFecha(a.ultima_escalada)}${a.autor?" · "+esc(a.autor):""}</div>
+    ${vida?`<div style="margin-top:6px;font-weight:600">${esc(vida)}</div>`:""}
+    <details><summary>Hecho y fuentes</summary><p style="white-space:pre-wrap;margin:6px 0">${esc(a.hecho)}</p>${fu?`<ul class="l">${fu}</ul>`:""}</details>
+    ${acciones&&a.estado==="activo"?`<div class="row" style="margin-top:8px">
+      <button class="btn s" onclick="accAlerta('${esc(a.id)}','hecho')">Hecho nuevo</button>
+      <button class="btn s" onclick="accAlerta('${esc(a.id)}','escalada')">Escalada</button>
+      ${a.nivel!=="amarillo"?(a.fecha_cese?`<button class="btn s" onclick="accAlerta('${esc(a.id)}','recaida')">Recaída</button>`:`<button class="btn s" onclick="accAlerta('${esc(a.id)}','cese')">Ha cesado</button>`):""}
+      <button class="btn s" onclick="accAlerta('${esc(a.id)}','cerrar')">Cerrar</button></div>`:""}
+  </div>`;
+}
+function lista(arr){return`<ul class="l">${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`}
+function vActuar(){
+  const C=CFG.contenido,E=evaluar(REG?.data);let sel=LS.get("pa.vact",E.nivel);
+  const N=C.niveles[sel];
+  let h=`<div class="seg" style="margin-bottom:12px">${["verde","amarillo","ambar","rojo"].map(k=>`<button class="${k===sel?"on "+(k==="verde"?"def":k):""}" onclick="LS.set('pa.vact','${k}');render()">${NOMBRE[k]}</button>`).join("")}</div>`;
+  if(sel!==E.nivel)h+=`<div class="banner">Estás viendo ${NOMBRE[sel]}; el nivel actual es ${NOMBRE[E.nivel]}.</div>`;
+  h+=`<div class="card alerta ${sel}"><h3>${esc(N.nombre)}</h3><div class="mut">${esc(N.significado)}</div><p style="font-weight:700;margin:8px 0 0">${esc(N.accion)}</p>${lista(N.pasos)}</div>`;
+  if(N.extincion)h+=`<div class="card"><h3>Extinción y regreso</h3>${lista(N.extincion)}</div>`;
+  if(sel==="ambar"||sel==="rojo"){
+    h+=`<h2>Si estamos separados</h2><div class="card"><p style="margin:0 0 8px;font-weight:600">${esc(C.separacion.principio)}</p>`+
+      C.separacion.casos.map(c=>`<details><summary>${esc(c.id)}. ${esc(c.caso)}</summary><p style="margin:6px 0">${esc(sel==="ambar"?c.ambar:c.rojo)}</p></details>`).join("")+`</div>`;
+    h+=`<div class="card"><h3>Reglas comunes</h3>${lista(C.separacion.reglas)}</div>`;
+    h+=`<div class="card"><h3>Funciones</h3>${C.funciones.map(f=>`<p style="margin:6px 0"><b>${esc(f.quien)}:</b> ${esc(f.texto)}</p>`).join("")}</div>`;
+    h+=`<div class="card"><h3>Puntos de reunión</h3><table class="tabla">${C.reunion.puntos.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.nombre)}<br><span class="mut">${esc(p.uso)}</span></td></tr>`).join("")}</table>${lista(C.reunion.reglas)}</div>`;
+    h+=contactosHTML();
+  }
+  if(sel==="amarillo"){
+    const ck=LS.get("pa.check",{});
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3>Checklist de revisión logística</h3><button class="btn s" onclick="LS.del('pa.check');render()">Reiniciar</button></div>`+
+      C.checklist.map((t,i)=>`<label class="check" style="font-weight:400"><input type="checkbox" ${ck[i]?"checked":""} onchange="const c=LS.get('pa.check',{});c[${i}]=this.checked;LS.set('pa.check',c)">${esc(t)}</label>`).join("")+`<p class="mut">Las marcas se guardan solo en este móvil.</p></div>`;
+  }
+  return h;
+}
+function contactosHTML(){
+  const C=CFG.contenido;
+  const t=x=>x.tel?`<a class="tel" href="tel:${esc(x.tel)}">${esc(x.tel)}</a>`:`<span class="mut">sin teléfono</span>`;
+  return`<div class="card"><h3>Teléfonos</h3><table class="tabla">${C.contactos.map(x=>`<tr><td>${esc(x.nombre)}</td><td style="text-align:right">${t(x)}</td></tr>`).join("")}</table></div>`;
+}
+function vPlan(){
+  const C=CFG.contenido;
+  const sec=(t,body,open)=>`<details ${open?"open":""}><summary>${t}</summary><div style="margin-top:6px">${body}</div></details>`;
+  let h=`<div class="card"><h3>Resumen del plan de traslado Madrid → Posada</h3><div class="mut">Versión ${esc(C.version_plan)} · ${fFecha(C.fecha_plan)}</div>`;
+  h+=sec("Niveles y acción",`<table class="tabla">${["verde","amarillo","ambar","rojo"].map(k=>`<tr><td><span class="chip ${k==="verde"?"gris":k}" ${k==="verde"?'style="background:var(--verde)"':""}>${NOMBRE[k]}</span></td><td><b>${esc(C.niveles[k].significado)}</b><br>${esc(C.niveles[k].accion)}</td></tr>`).join("")}</table>`,true);
+  h+=sec("Indicadores",["Exterior","España","Regla"].map(g=>`<p style="margin:8px 0 2px"><b>${g==="Exterior"?"Exteriores, ciberseguridad e IA":g==="España"?"Locales (España)":"Reglas"}</b></p><table class="tabla">`+C.indicadores.filter(i=>i.grupo===g&&i.clave!=="otro").map(i=>`<tr><td><b>${esc(i.ambito)}</b>${i.amarillo?`<br>🟡 ${esc(i.amarillo)}`:""}${i.ambar?`<br>🟠 ${esc(i.ambar)}${i.plazo_ambar===24?" <b>(24 h)</b>":""}`:""}${i.rojo?`<br>🔴 ${esc(i.rojo)}`:""}</td></tr>`).join("")+`</table>`).join("")+`<p class="mut">${esc(C.verificacion)}</p>`);
+  h+=sec("Rutas",C.rutas.map(r=>`<p style="margin:6px 0"><b>${esc(r.nombre)}:</b> ${esc(r.texto)}</p>`).join("")+`<p class="mut">De noviembre a marzo: estado de los puertos (DGT) y cadenas o neumáticos de invierno.</p>`);
+  h+=sec("Planes A, B y C",C.planes.map(r=>`<p style="margin:6px 0"><b>${esc(r.nombre)}:</b> ${esc(r.texto)}</p>`).join(""));
+  h+=sec("Último tramo: estación → posada",`<p style="margin:6px 0">${esc(C.ultimo_tramo.nota)}</p><table class="tabla">${C.ultimo_tramo.opciones.map(o=>`<tr><td><b>${esc(o.orden)}</b></td><td>${esc(o.nombre)}<br><span class="mut">${esc(o.detalle)}</span></td><td style="text-align:right">${o.tel?`<a class="tel" href="tel:${esc(o.tel)}">Llamar</a>`:""}</td></tr>`).join("")}</table>`);
+  h+=sec("Funciones",C.funciones.map(f=>`<p style="margin:6px 0"><b>${esc(f.quien)}:</b> ${esc(f.texto)}</p>`).join(""));
+  h+=sec("Reunión y nota",`<table class="tabla">${C.reunion.puntos.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.nombre)}<br><span class="mut">${esc(p.uso)}</span></td></tr>`).join("")}</table>${lista(C.reunion.reglas)}`);
+  h+=sec("Si estamos separados",`<p style="margin:6px 0">${esc(C.separacion.principio)}</p><table class="tabla">${C.separacion.casos.map(c=>`<tr><td><b>${esc(c.id)}</b></td><td><b>${esc(c.caso)}</b><br>🟠 ${esc(c.ambar)}<br>🔴 ${esc(c.rojo)}</td></tr>`).join("")}</table>${lista(C.separacion.reglas)}`);
+  h+=sec("Cotorras",lista(C.cotorras));
+  h+=sec("Material permanente en Madrid",lista(C.material));
+  h+=sec("Simulacros",`<table class="tabla">${C.simulacros.map(s=>`<tr><td><b>${esc(s.id)}</b></td><td>${esc(s.nombre)}<br><span class="mut">${esc(s.frecuencia)}</span></td></tr>`).join("")}</table>`);
+  h+=`</div>`+contactosHTML();
+  return h;
+}
+function vRegistro(){
+  const R=REG?.data;const hoy=hoyISO();
+  let h=`<button class="btn p w" onclick="dlgAlerta()">Declarar alerta</button>`;
+  h+=`<p class="mut">Cualquiera de los tres puede declarar amarillo o ámbar. El rojo es automático cuando se cumple su indicador. Cada cambio se guarda en el registro compartido y avisa a los tres móviles.</p>`;
+  const al=[...(R?.alertas||[])].sort((a,b)=>(a.estado==="activo"?0:1)-(b.estado==="activo"?0:1)||b.fecha_alta.localeCompare(a.fecha_alta));
+  h+=`<h2>Alertas</h2>`+(al.length?al.map(a=>tarjetaAlerta(a,hoy,true)).join(""):`<div class="card mut">Sin alertas.</div>`);
+  const bi=[...(R?.bitacora||[])].reverse().slice(0,60);
+  h+=`<h2>Bitácora</h2><div class="card"><table class="tabla">${bi.map(b=>`<tr><td class="mut" style="white-space:nowrap">${esc(fHora(b.ts))}</td><td><b>${esc(b.autor)}</b> ${esc(b.texto)}</td></tr>`).join("")||"<tr><td>Vacía</td></tr>"}</table></div>`;
+  return h;
+}
+function vAjustes(){
+  const n=CFG.ntfy||{};const srv=(n.server||"https://ntfy.sh").replace(/\/$/,"");const host=srv.replace(/^https?:\/\//,"");
+  let h=`<div class="card"><h3>¿Quién eres?</h3><div class="seg">${Object.keys(USUARIOS).map(k=>`<button class="${USER===k?"on def":""}" onclick="USER='${k}';LS.set('pa.user','${k}');render()">${USUARIOS[k]}</button>`).join("")}</div></div>`;
+  h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Los avisos llegan con la app <b>ntfy</b> (Google Play o F-Droid), aunque esta app esté cerrada.</p>
+    <ol class="l"><li>Instala ntfy.</li><li>Pulsa el botón de abajo, o en ntfy pulsa + y escribe el tema y el servidor.</li><li>En ntfy, activa «Mantener notificaciones instantáneas» y permite que ignore la optimización de batería.</li></ol>
+    <a class="btn p w" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="ntfy://${esc(host)}/${esc(n.topic||"")}">Suscribirme en ntfy</a>
+    <p class="mut">Servidor: ${esc(srv)}<br>Tema: <code>${esc(n.topic||"—")}</code></p></div>`;
+  h+=`<div class="card"><h3>Datos</h3><p class="mut" style="margin-top:0">Registro: ${esc(CFG.gh.owner)}/${esc(CFG.gh.repo)} · ${REG?"sincronizado "+hace(REG.at):"sin datos"}</p>
+    <div class="row"><button class="btn" onclick="sincronizar()">Sincronizar</button><button class="btn" onclick="actualizarConfig().then(()=>toast('Comprobado'))">Buscar contenido nuevo</button></div></div>`;
+  h+=`<div class="card"><h3>Este móvil</h3><p class="mut" style="margin-top:0">Para instalarla: menú de Chrome ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».</p><button class="btn rojo" onclick="if(confirm('¿Borrar la clave y los datos de este móvil?')){localStorage.clear();location.reload()}">Borrar datos de este móvil</button></div>`;
+  return h;
+}
+
+/* ---------- diálogos (en la propia vista) ---------- */
+let MODAL=false;
+function modal(html){MODAL=true;VISTA_PREV=VISTA;$("#main").innerHTML=`<div class="card">${html}</div>`;window.scrollTo(0,0)}
+let VISTA_PREV="estado";
+function cerrar(){MODAL=false;render()}
+let NIV="amarillo";
+function dlgAlerta(){
+  const C=CFG.contenido;
+  const ops=()=>C.indicadores.filter(i=>(NIV==="amarillo"?i.amarillo:NIV==="ambar"?i.ambar:i.rojo)).map(i=>`<option value="${esc(i.clave)}">${esc(i.grupo)} · ${esc(i.ambito)}</option>`).join("");
+  modal(`<h3>Declarar alerta</h3>
+   <label>Nivel</label><div class="seg" id="segN">${["amarillo","ambar","rojo"].map(k=>`<button class="${k===NIV?"on "+k:""}" onclick="NIV='${k}';dlgAlerta()">${NOMBRE[k]}</button>`).join("")}</div>
+   <label>Indicador</label><select id="fInd" onchange="dlgDesc()">${ops()}</select>
+   <div id="fDesc" class="mut" style="margin-top:6px"></div>
+   <label>Título corto</label><input id="fTit" maxlength="60" placeholder="p. ej. Huelga indefinida de transportistas">
+   <label>Hecho (qué ha pasado y cuándo)</label><textarea id="fHec"></textarea>
+   <label>Fuente</label><input id="fFue" placeholder="Medio u organismo, fecha">
+   <input id="fUrl" placeholder="Enlace (opcional)" style="margin-top:6px">
+   <label class="check" style="font-weight:400"><input type="checkbox" id="fOfi"> Fuente oficial, u observación directa de un indicador local</label>
+   <p class="mut">${esc(C.verificacion)}</p>
+   <div class="row"><button class="btn" style="flex:1" onclick="cerrar()">Cancelar</button><button class="btn p" style="flex:2" onclick="altaAlerta()">Declarar y avisar</button></div>`);
+  dlgDesc();
+}
+function dlgDesc(){const i=CFG.contenido.indicadores.find(x=>x.clave===$("#fInd").value);if(!i)return;$("#fDesc").textContent=(NIV==="amarillo"?i.amarillo:NIV==="ambar"?i.ambar+(" Salida en < "+i.plazo_ambar+" h."):i.rojo)}
+async function altaAlerta(){
+  const C=CFG.contenido,i=C.indicadores.find(x=>x.clave===$("#fInd").value),tit=$("#fTit").value.trim(),hec=$("#fHec").value.trim();
+  if(!tit||!hec){toast("Faltan el título o el hecho");return}
+  if(NIV==="rojo"&&!confirm("El rojo implica salida inmediata. ¿Confirmas que se cumple el indicador?"))return;
+  const hoy=hoyISO(),a={id:`${hoy}-${slug(tit)}`,nivel:NIV,estado:"activo",clave:i.clave,ambito:`${i.ambito}: ${NIV==="amarillo"?i.amarillo:NIV==="ambar"?i.ambar:i.rojo}`.slice(0,160),titulo:tit,fecha_alta:hoy,ultimo_hecho:hoy,ultima_escalada:hoy,hecho:hec,fuentes:[],autor:USUARIOS[USER]};
+  if($("#fFue").value.trim())a.fuentes.push({t:$("#fFue").value.trim(),url:$("#fUrl").value.trim(),oficial:$("#fOfi").checked});
+  if(NIV!=="amarillo")a.declarado=ahoraISO();
+  if(NIV==="ambar")a.plazo_h=i.plazo_ambar;
+  const ok=await guardar(d=>{d.alertas=d.alertas||[];if(d.alertas.some(x=>x.id===a.id))a.id+="-"+Date.now().toString(36).slice(-4);d.alertas.push(a);return`Declara ${NOMBRE[NIV]}: ${tit}`},`${NOMBRE[NIV]} · alta: ${tit}${NIV==="ambar"?` · salida en < ${a.plazo_h} h`:NIV==="rojo"?" · salida inmediata":""}`);
+  if(ok){VISTA="estado";render()}
+}
+async function accAlerta(id,acc){
+  const a=(REG.data.alertas||[]).find(x=>x.id===id);if(!a)return;
+  const txt={hecho:"Describe el hecho nuevo (continúa la situación):",escalada:"Describe la escalada (empeoramiento claro y confirmado):",cese:"¿Qué confirma el cese? (servicio repuesto, medida revocada…)",recaida:"Describe la recaída:",cerrar:"Motivo del cierre (extinguido, descartado…):"}[acc];
+  const t=prompt(txt);if(t===null)return;
+  const hoy=hoyISO();let nivelNuevo=null;
+  if(acc==="escalada"&&a.nivel!=="rojo"&&confirm(`¿La escalada sube el nivel de esta alerta a ${a.nivel==="amarillo"?"ÁMBAR":"ROJO"}?`))nivelNuevo=a.nivel==="amarillo"?"ambar":"rojo";
+  const etiqueta={hecho:"hecho nuevo",escalada:"escalada",cese:"cese",recaida:"RECAÍDA",cerrar:"cierre"}[acc];
+  await guardar(d=>{const x=d.alertas.find(y=>y.id===id);if(!x)return"Alerta no encontrada";
+    const nota=`\n${fFecha(hoy)} (${USUARIOS[USER]}, ${etiqueta}): ${t}`;
+    if(acc==="hecho"){x.ultimo_hecho=hoy;x.hecho+=nota}
+    if(acc==="escalada"){x.ultimo_hecho=hoy;x.ultima_escalada=hoy;x.hecho+=nota;
+      if(nivelNuevo){x.nivel=nivelNuevo;x.declarado=ahoraISO();if(nivelNuevo==="ambar"){const i=CFG.contenido.indicadores.find(z=>z.clave===x.clave);x.plazo_h=i?i.plazo_ambar:48}}}
+    if(acc==="cese"){x.fecha_cese=hoy;x.hecho+=nota}
+    if(acc==="recaida"){delete x.fecha_cese;x.ultimo_hecho=hoy;x.hecho+=nota}
+    if(acc==="cerrar"){x.estado=/descart/i.test(t)?"descartado":"extinguido";x.fecha_fin=hoy;x.motivo_fin=t}
+    return`${etiqueta[0].toUpperCase()+etiqueta.slice(1)} en «${x.titulo}»${nivelNuevo?" → "+NOMBRE[nivelNuevo]:""}: ${t}`;
+  },`${NOMBRE[nivelNuevo||a.nivel]} · ${etiqueta}: ${a.titulo}`);
+}
+function dlgSitu(){
+  if(!USER){ir("ajustes");toast("Primero elige quién eres");return}
+  const p=REG?.data?.personas?.[USER]||{};
+  modal(`<h3>Mi situación (${USUARIOS[USER]})</h3><label>Dónde estoy</label><select id="sS">${Object.entries(SITU).map(([k,v])=>`<option value="${k}" ${p.estado===k?"selected":""}>${v}</option>`).join("")}</select>
+   <label>Nota (medio, hora prevista, punto de reunión…)</label><input id="sN" value="${esc(p.nota||"")}" maxlength="120">
+   <div class="row" style="margin-top:12px"><button class="btn" style="flex:1" onclick="cerrar()">Cancelar</button><button class="btn p" style="flex:2" onclick="guardaSitu()">Guardar y avisar</button></div>`);
+}
+async function guardaSitu(){
+  const e=$("#sS").value,n=$("#sN").value.trim();
+  await guardar(d=>{d.personas=d.personas||{};d.personas[USER]={estado:e,nota:n,ts:ahoraISO()};return`Situación: ${SITU[e]}${n?" · "+n:""}`},`${USUARIOS[USER]}: ${SITU[e]}${n?" · "+n:""}`);
+}
+function dlgMensaje(){
+  const E=evaluar(REG?.data);
+  modal(`<h3>Mensaje único</h3><p class="mut" style="margin-top:0">Nivel, dónde estoy, a dónde voy y por qué medio. Sirve por SMS o WhatsApp aunque el registro no esté accesible.</p>
+   <label>Nivel</label><select id="mN">${["amarillo","ambar","rojo"].map(k=>`<option value="${k}" ${k===E.nivel?"selected":""}>${NOMBRE[k]}</option>`).join("")}</select>
+   <label>Dónde estoy</label><input id="mD" placeholder="Casa / trabajo / R1…">
+   <label>A dónde voy</label><input id="mA" value="Posada">
+   <label>Medio</label><select id="mM"><option>Coche de alquiler</option><option>Tren</option><option>Autobús</option><option>César nos recoge</option><option>A pie</option><option>Me quedo en casa (plan C)</option></select>
+   <label>Detalle (hora, estación…)</label><input id="mX">
+   <div class="row" style="margin-top:12px"><button class="btn" style="flex:1" onclick="cerrar()">Cerrar</button><button class="btn p" style="flex:1" onclick="enviaMsg('sms')">SMS</button><button class="btn p" style="flex:1" onclick="enviaMsg('share')">Compartir</button></div>`);
+}
+function enviaMsg(modo){
+  const t=`[PLAN POSADA] NIVEL ${NOMBRE[$("#mN").value]}. Estoy: ${$("#mD").value||"—"}. Voy a: ${$("#mA").value||"—"}. Medio: ${$("#mM").value}.${$("#mX").value?" "+$("#mX").value+".":""}${USER?" — "+USUARIOS[USER]:""}`;
+  if(modo==="share"&&navigator.share)navigator.share({text:t}).catch(()=>{});
+  else location.href="sms:?&body="+encodeURIComponent(t);
+}
+
+/* ---------- desbloqueo ---------- */
+function vBloqueo(){
+  $("#nav").hidden=true;
+  $("#main").innerHTML=`<div class="lock card"><h3>Primera configuración</h3><p class="mut">Escribe la clave del grupo. Solo se pide una vez en cada móvil; después la app funciona también sin conexión.</p>
+   <label>Clave del grupo</label><input id="kP" type="password" autocomplete="current-password">
+   <button class="btn p w" style="margin-top:12px" onclick="desbloquear()">Entrar</button><p class="mut" id="kE"></p></div>`;
+}
+async function desbloquear(){
+  const p=$("#kP").value;$("#kE").textContent="Comprobando…";
+  try{const enc=await cargarConfigRemota();const c=await descifrar(enc,p);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);LS.set("pa.pass",p);if(!USER)VISTA="ajustes";await sincronizar(true);render()}
+  catch(e){$("#kE").textContent=e.name==="OperationError"?"Clave incorrecta.":"Error: "+e.message}
+}
+
+/* ---------- navegación ---------- */
+function ir(v){MODAL=false;VISTA=v;render();window.scrollTo(0,0)}
+function render(){
+  if(!CFG){vBloqueo();return}
+  if(MODAL)return;
+  $("#nav").hidden=false;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===VISTA));
+  const E=evaluar(REG?.data);
+  document.querySelector('meta[name="theme-color"]').content={verde:"#2e7d4f",amarillo:"#e0b000",ambar:"#e36c09",rojo:"#c62828"}[E.nivel];
+  $("#sync").innerHTML=(REG?`${navigator.onLine&&!ERR?"●":"○"} ${hace(REG.at)}`:"sin datos")+(USER?`<br>${USUARIOS[USER]}`:"");
+  $("#main").innerHTML={estado:vEstado,actuar:vActuar,plan:vPlan,registro:vRegistro,ajustes:vAjustes}[VISTA]();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.v));
+addEventListener("online",()=>sincronizar(true));addEventListener("offline",render);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincronizar(true)});
+setInterval(()=>{if(!document.hidden&&CFG)sincronizar(true)},60000);
+setInterval(()=>{if(!document.hidden&&CFG&&VISTA==="estado")render()},30000);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();if(CFG){sincronizar(true);actualizarConfig()}
+</script>
+</body>
+</html>

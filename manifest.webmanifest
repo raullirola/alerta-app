@@ -1,0 +1,16 @@
+{
+  "name": "Alerta Posada",
+  "short_name": "Alerta",
+  "description": "Nivel de alerta y actuaciones del plan de traslado Madrid → Posada",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1c1f24",
+  "theme_color": "#1c1f24",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
