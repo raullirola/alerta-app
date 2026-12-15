@@ -105,6 +105,8 @@ let CFG=LS.get("pa.cfg",null);           // {gh:{token,owner,repo,branch,path}, 
 let REG=LS.get("pa.reg",null);           // {data, sha, at}
 let USER=LS.get("pa.user","");
 let VISTA="estado", ONLINE=navigator.onLine, ERR="";
+const NATIVO=typeof window.AlertaNative!=="undefined";
+function nativo(){if(NATIVO&&CFG&&CFG.ntfy){try{AlertaNative.configurar(CFG.ntfy.server||"https://ntfy.sh",CFG.ntfy.topic||"",USER||"")}catch(e){}}}
 
 /* ---------- cifrado ---------- */
 async function descifrar(enc,pass){
@@ -121,7 +123,7 @@ async function cargarConfigRemota(){
 async function actualizarConfig(){ // si hay una config nueva publicada, se aplica con la clave guardada
   const pass=LS.get("pa.pass","");if(!pass||!navigator.onLine)return;
   try{const enc=await cargarConfigRemota();if(CFG&&enc.id===CFG.id)return;
-    const c=await descifrar(enc,pass);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);toast("Contenido del plan actualizado");render();}catch(e){}
+    const c=await descifrar(enc,pass);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);nativo();toast("Contenido del plan actualizado");render();}catch(e){}
 }
 
 /* ---------- GitHub ---------- */
@@ -292,14 +294,15 @@ function vRegistro(){
 }
 function vAjustes(){
   const n=CFG.ntfy||{};const srv=(n.server||"https://ntfy.sh").replace(/\/$/,"");const host=srv.replace(/^https?:\/\//,"");
-  let h=`<div class="card"><h3>¿Quién eres?</h3><div class="seg">${Object.keys(USUARIOS).map(k=>`<button class="${USER===k?"on def":""}" onclick="USER='${k}';LS.set('pa.user','${k}');render()">${USUARIOS[k]}</button>`).join("")}</div></div>`;
-  h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Los avisos llegan con la app <b>ntfy</b> (Google Play o F-Droid), aunque esta app esté cerrada.</p>
+  let h=`<div class="card"><h3>¿Quién eres?</h3><div class="seg">${Object.keys(USUARIOS).map(k=>`<button class="${USER===k?"on def":""}" onclick="USER='${k}';LS.set('pa.user','${k}');nativo();render()">${USUARIOS[k]}</button>`).join("")}</div></div>`;
+  if(NATIVO){const ok=AlertaNative.avisosOk(),bat=AlertaNative.bateriaOk();h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Esta app recibe los avisos por sí misma, también cerrada. Verás una notificación fija «Vigilancia de avisos activa».</p><p>Notificaciones: <b>${ok?"permitidas":"bloqueadas"}</b>${ok?"":` <button class="btn s" onclick="AlertaNative.ajustesAvisos()">Permitir</button>`}<br>Ahorro de batería: <b>${bat?"desactivado (correcto)":"activo: puede retrasar avisos"}</b>${bat?"":` <button class="btn s" onclick="AlertaNative.bateria()">Desactivar</button>`}</p><p class="mut">Versión de la app ${esc(AlertaNative.version())}</p></div>`}
+  else h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Los avisos llegan con la app <b>ntfy</b> (Google Play o F-Droid), aunque esta app esté cerrada.</p>
     <ol class="l"><li>Instala ntfy.</li><li>Pulsa el botón de abajo, o en ntfy pulsa + y escribe el tema y el servidor.</li><li>En ntfy, activa «Mantener notificaciones instantáneas» y permite que ignore la optimización de batería.</li></ol>
     <a class="btn p w" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="ntfy://${esc(host)}/${esc(n.topic||"")}">Suscribirme en ntfy</a>
     <p class="mut">Servidor: ${esc(srv)}<br>Tema: <code>${esc(n.topic||"—")}</code></p></div>`;
   h+=`<div class="card"><h3>Datos</h3><p class="mut" style="margin-top:0">Registro: ${esc(CFG.gh.owner)}/${esc(CFG.gh.repo)} · ${REG?"sincronizado "+hace(REG.at):"sin datos"}</p>
     <div class="row"><button class="btn" onclick="sincronizar()">Sincronizar</button><button class="btn" onclick="actualizarConfig().then(()=>toast('Comprobado'))">Buscar contenido nuevo</button></div></div>`;
-  h+=`<div class="card"><h3>Este móvil</h3><p class="mut" style="margin-top:0">Para instalarla: menú de Chrome ⋮ → «Instalar aplicación» o «Añadir a pantalla de inicio».</p><button class="btn rojo" onclick="if(confirm('¿Borrar la clave y los datos de este móvil?')){localStorage.clear();location.reload()}">Borrar datos de este móvil</button></div>`;
+  h+=`<div class="card"><h3>Este móvil</h3>${NATIVO?"":`<p class="mut" style="margin-top:0">Mejor instalar la app de Android: <a href="https://github.com/raullirola/alerta-app/releases/latest/download/alerta-posada.apk">descargar APK</a>.</p>`}<button class="btn rojo" onclick="if(confirm('¿Borrar la clave y los datos de este móvil?')){localStorage.clear();location.reload()}">Borrar datos de este móvil</button></div>`;
   return h;
 }
 
@@ -378,7 +381,8 @@ function dlgMensaje(){
 }
 function enviaMsg(modo){
   const t=`[PLAN POSADA] NIVEL ${NOMBRE[$("#mN").value]}. Estoy: ${$("#mD").value||"—"}. Voy a: ${$("#mA").value||"—"}. Medio: ${$("#mM").value}.${$("#mX").value?" "+$("#mX").value+".":""}${USER?" — "+USUARIOS[USER]:""}`;
-  if(modo==="share"&&navigator.share)navigator.share({text:t}).catch(()=>{});
+  if(modo==="share"&&NATIVO)AlertaNative.compartir(t);
+  else if(modo==="share"&&navigator.share)navigator.share({text:t}).catch(()=>{});
   else location.href="sms:?&body="+encodeURIComponent(t);
 }
 
@@ -391,7 +395,7 @@ function vBloqueo(){
 }
 async function desbloquear(){
   const p=$("#kP").value;$("#kE").textContent="Comprobando…";
-  try{const enc=await cargarConfigRemota();const c=await descifrar(enc,p);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);LS.set("pa.pass",p);if(!USER)VISTA="ajustes";await sincronizar(true);render()}
+  try{const enc=await cargarConfigRemota();const c=await descifrar(enc,p);c.id=enc.id;CFG=c;LS.set("pa.cfg",c);LS.set("pa.pass",p);nativo();if(!USER)VISTA="ajustes";await sincronizar(true);render()}
   catch(e){$("#kE").textContent=e.name==="OperationError"?"Clave incorrecta.":"Error: "+e.message}
 }
 
@@ -413,7 +417,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sincroniza
 setInterval(()=>{if(!document.hidden&&CFG)sincronizar(true)},60000);
 setInterval(()=>{if(!document.hidden&&CFG&&VISTA==="estado")render()},30000);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-render();if(CFG){sincronizar(true);actualizarConfig()}
+render();if(CFG){nativo();sincronizar(true);actualizarConfig()}
 </script>
 </body>
 </html>
