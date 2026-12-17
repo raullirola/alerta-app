@@ -19,12 +19,60 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+
+        <activity-alias
+            android:name=".IconoVerde"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_verde"
+            android:roundIcon="@mipmap/ic_launcher_verde"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconoAmarillo"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_amarillo"
+            android:roundIcon="@mipmap/ic_launcher_amarillo"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconoAmbar"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_ambar"
+            android:roundIcon="@mipmap/ic_launcher_ambar"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconoRojo"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher_rojo"
+            android:roundIcon="@mipmap/ic_launcher_rojo"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
 
         <service
             android:name=".AlertaService"

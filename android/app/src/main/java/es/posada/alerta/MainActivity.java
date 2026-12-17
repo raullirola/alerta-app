@@ -28,7 +28,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
-        getWindow().setStatusBarColor(Color.parseColor("#1C1F24"));
+        getWindow().setStatusBarColor(Color.parseColor("#0F1C27"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0F1C27"));
         web = new WebView(this);
         setContentView(web);
 
@@ -91,6 +92,11 @@ public class MainActivity extends Activity {
                     .putString("usuario", usuario).apply();
             if (cambia) AlertaService.reiniciar(MainActivity.this);
             else AlertaService.arrancar(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void nivel(String nivel) {
+            if (Icono.poner(MainActivity.this, nivel)) AlertaService.refrescar(MainActivity.this);
         }
 
         @JavascriptInterface

@@ -45,6 +45,29 @@ public class AlertaService extends Service {
         lanzar(c, ACCION_REINICIAR);
     }
 
+    static final String ACCION_REFRESCAR = "es.posada.alerta.REFRESCAR";
+
+    static void refrescar(Context c) {
+        lanzar(c, ACCION_REFRESCAR);
+    }
+
+    private static final String[] NOMBRES = {"VERDE", "AMARILLO", "ÁMBAR", "ROJO"};
+    private static final int[] COLORES = {0xFF4F8A6B, 0xFFE8C547, 0xFFF07A2E, 0xFFE5484D};
+
+    private Notification fija() {
+        String nivel = Icono.actual(this);
+        int i = Math.max(0, Arrays.asList(Icono.NIVELES).indexOf(nivel));
+        return new Notification.Builder(this, CANAL_FIJO)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("Nivel " + NOMBRES[i])
+                .setContentText("Vigilancia de avisos activa")
+                .setColor(COLORES[i])
+                .setColorized(false)
+                .setOngoing(true)
+                .setContentIntent(abrirApp())
+                .build();
+    }
+
     private static void lanzar(Context c, String accion) {
         SharedPreferences p = c.getSharedPreferences("alerta", MODE_PRIVATE);
         if (p.getString("topic", "").isEmpty()) return;
@@ -69,13 +92,7 @@ public class AlertaService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        Notification n = new Notification.Builder(this, CANAL_FIJO)
-                .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Alerta Posada")
-                .setContentText("Vigilancia de avisos activa")
-                .setOngoing(true)
-                .setContentIntent(abrirApp())
-                .build();
+        Notification n = fija();
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
@@ -141,6 +158,10 @@ public class AlertaService extends Service {
         int prioridad = j.optInt("priority", 3);
         String titulo = j.optString("title", "Alerta Posada");
         String texto = j.optString("message", "");
+        String nivel = Icono.deTitulo(titulo);
+        if (nivel != null && Icono.poner(this, nivel)) {
+            getSystemService(NotificationManager.class).notify(1, fija());
+        }
         Notification.Builder b = new Notification.Builder(this, prioridad >= 5 ? CANAL_URGENTE : CANAL_AVISO)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(titulo)
