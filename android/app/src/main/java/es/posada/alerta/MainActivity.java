@@ -59,13 +59,13 @@ public class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
-        AlertaService.arrancar(this);
+        Registro.ahora(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        AlertaService.reiniciar(this); // al abrir la app, comprobar el registro en el acto
+        Registro.ahora(this); // al abrir la app, comprobar el registro en el acto
     }
 
     private void abrirFuera(Uri u) {
@@ -105,12 +105,12 @@ public class MainActivity extends Activity {
                     .putString("usuario", usuario);
             if (cambia) e.remove("etag");
             e.apply();
-            AlertaService.reiniciar(MainActivity.this);
+            Registro.ahora(MainActivity.this);
         }
 
         @JavascriptInterface
         public void nivel(String nivel) {
-            if (Icono.poner(MainActivity.this, nivel)) AlertaService.refrescar(MainActivity.this);
+            if (Icono.poner(MainActivity.this, nivel)) Registro.actualizarFija(MainActivity.this);
         }
 
         @JavascriptInterface
