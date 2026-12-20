@@ -62,6 +62,12 @@ public class MainActivity extends Activity {
         AlertaService.arrancar(this);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        AlertaService.reiniciar(this); // al abrir la app, comprobar el registro en el acto
+    }
+
     private void abrirFuera(Uri u) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
@@ -83,15 +89,23 @@ public class MainActivity extends Activity {
 
     /** Funciones llamadas desde la página (window.AlertaNative). */
     class Puente {
+        /** Compatibilidad con la página anterior: solo guarda el usuario. */
         @JavascriptInterface
         public void configurar(String servidor, String tema, String usuario) {
+            getSharedPreferences("alerta", MODE_PRIVATE).edit().putString("usuario", usuario).apply();
+        }
+
+        /** Datos del registro de GitHub para que el servicio compruebe los cambios. */
+        @JavascriptInterface
+        public void configurarRegistro(String owner, String repo, String rama, String ruta, String token, String usuario) {
             SharedPreferences p = getSharedPreferences("alerta", MODE_PRIVATE);
-            boolean cambia = !servidor.equals(p.getString("server", ""))
-                    || !tema.equals(p.getString("topic", ""));
-            p.edit().putString("server", servidor).putString("topic", tema)
-                    .putString("usuario", usuario).apply();
-            if (cambia) AlertaService.reiniciar(MainActivity.this);
-            else AlertaService.arrancar(MainActivity.this);
+            boolean cambia = !token.equals(p.getString("gh_token", "")) || !repo.equals(p.getString("gh_repo", ""));
+            SharedPreferences.Editor e = p.edit().putString("gh_owner", owner).putString("gh_repo", repo)
+                    .putString("gh_branch", rama).putString("gh_path", ruta).putString("gh_token", token)
+                    .putString("usuario", usuario);
+            if (cambia) e.remove("etag");
+            e.apply();
+            AlertaService.reiniciar(MainActivity.this);
         }
 
         @JavascriptInterface

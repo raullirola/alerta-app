@@ -149,7 +149,7 @@ let REG=LS.get("pa.reg",null);           // {data, sha, at}
 let USER=LS.get("pa.user","");
 let VISTA="estado", ONLINE=navigator.onLine, ERR="";
 const NATIVO=typeof window.AlertaNative!=="undefined";
-function nativo(){if(NATIVO&&CFG&&CFG.ntfy){try{AlertaNative.configurar(CFG.ntfy.server||"https://ntfy.sh",CFG.ntfy.topic||"",USER||"")}catch(e){}}}
+function nativo(){if(!NATIVO||!CFG)return;try{const g=CFG.gh;if(typeof AlertaNative.configurarRegistro==="function")AlertaNative.configurarRegistro(g.owner,g.repo,g.branch||"main",g.path||"registro.json",g.token,USER||"");else if(CFG.ntfy)AlertaNative.configurar(CFG.ntfy.server||"https://ntfy.sh",CFG.ntfy.topic||"",USER||"")}catch(e){}}
 
 /* ---------- cifrado ---------- */
 async function descifrar(enc,pass){
@@ -348,7 +348,7 @@ function vRegistro(){
 function vAjustes(){
   const n=CFG.ntfy||{};const srv=(n.server||"https://ntfy.sh").replace(/\/$/,"");const host=srv.replace(/^https?:\/\//,"");
   let h=`<div class="card"><h3>¿Quién eres?</h3><div class="seg">${Object.keys(USUARIOS).map(k=>`<button class="${USER===k?"on def":""}" onclick="USER='${k}';LS.set('pa.user','${k}');nativo();render()">${USUARIOS[k]}</button>`).join("")}</div></div>`;
-  if(NATIVO){const ok=AlertaNative.avisosOk(),bat=AlertaNative.bateriaOk();h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Esta app recibe los avisos por sí misma, también cerrada. Verás una notificación fija «Vigilancia de avisos activa».</p><p>Notificaciones: <b>${ok?"permitidas":"bloqueadas"}</b>${ok?"":` <button class="btn s" onclick="AlertaNative.ajustesAvisos()">Permitir</button>`}<br>Ahorro de batería: <b>${bat?"desactivado (correcto)":"activo: puede retrasar avisos"}</b>${bat?"":` <button class="btn s" onclick="AlertaNative.bateria()">Desactivar</button>`}</p><p class="mut">Versión de la app ${esc(AlertaNative.version())}</p></div>`}
+  if(NATIVO){const ok=AlertaNative.avisosOk(),bat=AlertaNative.bateriaOk();h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Esta app comprueba el registro cada 5 minutos, también cerrada, y avisa de cualquier cambio. La notificación fija muestra el nivel y la hora de la última comprobación.</p><p>Notificaciones: <b>${ok?"permitidas":"bloqueadas"}</b>${ok?"":` <button class="btn s" onclick="AlertaNative.ajustesAvisos()">Permitir</button>`}<br>Ahorro de batería: <b>${bat?"desactivado (correcto)":"activo: puede retrasar avisos"}</b>${bat?"":` <button class="btn s" onclick="AlertaNative.bateria()">Desactivar</button>`}</p><p class="mut">Versión de la app ${esc(AlertaNative.version())}</p></div>`}
   else h+=`<div class="card"><h3>Avisos en el móvil</h3><p class="mut" style="margin-top:0">Los avisos llegan con la app <b>ntfy</b> (Google Play o F-Droid), aunque esta app esté cerrada.</p>
     <ol class="l"><li>Instala ntfy.</li><li>Pulsa el botón de abajo, o en ntfy pulsa + y escribe el tema y el servidor.</li><li>En ntfy, activa «Mantener notificaciones instantáneas» y permite que ignore la optimización de batería.</li></ol>
     <a class="btn p w" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="ntfy://${esc(host)}/${esc(n.topic||"")}">Suscribirme en ntfy</a>

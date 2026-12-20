@@ -14,69 +14,63 @@ import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.IBinder;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Date;
+import java.util.Locale;
 
 /**
- * Servicio permanente que escucha el tema ntfy del grupo y muestra los avisos.
- * Sustituye a la app ntfy: mantiene una conexión abierta y se reconecta sola.
+ * Servicio permanente que comprueba el registro del grupo en GitHub cada 5 minutos
+ * y avisa de los cambios de alertas, de nivel o de situación de las personas.
+ * No depende de ningún servicio de avisos externo: solo del propio registro.
  */
 public class AlertaService extends Service {
     static final String CANAL_FIJO = "vigilancia";
     static final String CANAL_AVISO = "avisos";
     static final String CANAL_URGENTE = "urgente";
     static final String ACCION_REINICIAR = "es.posada.alerta.REINICIAR";
+    static final String ACCION_REFRESCAR = "es.posada.alerta.REFRESCAR";
+    static final long INTERVALO = 5 * 60 * 1000L;
+
+    private static final String[] NOMBRES = {"VERDE", "AMARILLO", "ÁMBAR", "ROJO"};
+    private static final int[] COLORES = {0xFF4F8A6B, 0xFFE8C547, 0xFFF07A2E, 0xFFE5484D};
 
     private volatile boolean activo;
-    private volatile HttpURLConnection conexion;
     private Thread hilo;
 
     static void arrancar(Context c) {
         lanzar(c, null);
     }
 
+    /** Comprueba el registro ahora mismo. */
     static void reiniciar(Context c) {
         lanzar(c, ACCION_REINICIAR);
     }
-
-    static final String ACCION_REFRESCAR = "es.posada.alerta.REFRESCAR";
 
     static void refrescar(Context c) {
         lanzar(c, ACCION_REFRESCAR);
     }
 
-    private static final String[] NOMBRES = {"VERDE", "AMARILLO", "ÁMBAR", "ROJO"};
-    private static final int[] COLORES = {0xFF4F8A6B, 0xFFE8C547, 0xFFF07A2E, 0xFFE5484D};
-
-    private Notification fija() {
-        String nivel = Icono.actual(this);
-        int i = Math.max(0, Arrays.asList(Icono.NIVELES).indexOf(nivel));
-        return new Notification.Builder(this, CANAL_FIJO)
-                .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Nivel " + NOMBRES[i])
-                .setContentText("Vigilancia de avisos activa")
-                .setColor(COLORES[i])
-                .setColorized(false)
-                .setOngoing(true)
-                .setContentIntent(abrirApp())
-                .build();
-    }
-
     private static void lanzar(Context c, String accion) {
         SharedPreferences p = c.getSharedPreferences("alerta", MODE_PRIVATE);
-        if (p.getString("topic", "").isEmpty()) return;
+        if (p.getString("gh_token", "").isEmpty()) return;
         Intent i = new Intent(c, AlertaService.class);
         if (accion != null) i.setAction(accion);
         try {
             c.startForegroundService(i);
         } catch (Exception ignored) {
         }
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("alerta", MODE_PRIVATE);
     }
 
     @Override
@@ -98,14 +92,12 @@ public class AlertaService extends Service {
         } else {
             startForeground(1, n);
         }
-
         if (hilo == null || !hilo.isAlive()) {
             activo = true;
-            hilo = new Thread(this::bucle, "avisos");
+            hilo = new Thread(this::bucle, "registro");
             hilo.start();
         } else if (intent != null && ACCION_REINICIAR.equals(intent.getAction())) {
-            HttpURLConnection c = conexion;
-            if (c != null) c.disconnect(); // el bucle se reconecta con el tema nuevo
+            hilo.interrupt(); // despierta el bucle y comprueba en el acto
         }
         return START_STICKY;
     }
@@ -113,68 +105,163 @@ public class AlertaService extends Service {
     @Override
     public void onDestroy() {
         activo = false;
-        HttpURLConnection c = conexion;
-        if (c != null) c.disconnect();
+        if (hilo != null) hilo.interrupt();
         super.onDestroy();
     }
 
     private void bucle() {
-        long espera = 5000;
         while (activo) {
-            SharedPreferences p = getSharedPreferences("alerta", MODE_PRIVATE);
-            String servidor = p.getString("server", "https://ntfy.sh").replaceAll("/+$", "");
-            String tema = p.getString("topic", "");
-            String desde = p.getString("since", "");
             try {
-                String url = servidor + "/" + URLEncoder.encode(tema, "UTF-8") + "/json"
-                        + (desde.isEmpty() ? "" : "?since=" + URLEncoder.encode(desde, "UTF-8"));
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                conexion = c;
-                c.setConnectTimeout(20000);
-                c.setReadTimeout(120000); // ntfy envía keepalive cada 45 s
-                BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
-                espera = 5000;
-                String linea;
-                while (activo && (linea = r.readLine()) != null) {
-                    JSONObject j = new JSONObject(linea);
-                    if (!"message".equals(j.optString("event"))) continue;
-                    p.edit().putString("since", j.optString("id")).apply();
-                    mostrar(j);
-                }
-            } catch (Exception ignored) {
-                // sin conexión o cortada: se reintenta
+                comprobar();
+            } catch (Exception e) {
+                prefs().edit().putString("error", "Sin conexión con el registro").apply();
+                actualizarFija();
             }
-            if (!activo) break;
             try {
-                Thread.sleep(espera);
+                Thread.sleep(INTERVALO);
             } catch (InterruptedException e) {
-                break;
+                if (!activo) break;
             }
-            espera = Math.min(espera * 2, 120000);
         }
     }
 
-    private void mostrar(JSONObject j) {
-        int prioridad = j.optInt("priority", 3);
-        String titulo = j.optString("title", "Alerta Posada");
-        String texto = j.optString("message", "");
-        String nivel = Icono.deTitulo(titulo);
-        if (nivel != null && Icono.poner(this, nivel)) {
-            getSystemService(NotificationManager.class).notify(1, fija());
+    private static String leer(InputStream in) throws Exception {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        in.close();
+        return b.toString("UTF-8");
+    }
+
+    private HttpURLConnection pedir(String url, String accept) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(30000);
+        c.setRequestProperty("Authorization", "Bearer " + prefs().getString("gh_token", ""));
+        c.setRequestProperty("Accept", accept);
+        c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+        c.setRequestProperty("User-Agent", "AlertaPosada");
+        return c;
+    }
+
+    private void comprobar() throws Exception {
+        SharedPreferences p = prefs();
+        String base = "https://api.github.com/repos/" + p.getString("gh_owner", "") + "/" + p.getString("gh_repo", "");
+        String rama = p.getString("gh_branch", "main"), ruta = p.getString("gh_path", "registro.json");
+
+        HttpURLConnection c = pedir(base + "/contents/" + ruta + "?ref=" + rama, "application/vnd.github.raw+json");
+        String etag = p.getString("etag", "");
+        if (!etag.isEmpty()) c.setRequestProperty("If-None-Match", etag);
+        int codigo = c.getResponseCode();
+        p.edit().putLong("comprobado", System.currentTimeMillis()).apply();
+        if (codigo == 304) {
+            p.edit().remove("error").apply();
+            actualizarFija();
+            return;
         }
-        Notification.Builder b = new Notification.Builder(this, prioridad >= 5 ? CANAL_URGENTE : CANAL_AVISO)
+        if (codigo != 200) {
+            p.edit().putString("error", codigo == 401 ? "Token de GitHub caducado o no válido" : "GitHub respondió " + codigo).apply();
+            actualizarFija();
+            return;
+        }
+        String cuerpo = leer(c.getInputStream());
+        String nuevoEtag = c.getHeaderField("ETag");
+        JSONObject reg = new JSONObject(cuerpo);
+        JSONArray al = reg.optJSONArray("alertas");
+        JSONObject pe = reg.optJSONObject("personas");
+        String alertas = al == null ? "[]" : al.toString();
+        String personas = pe == null ? "{}" : pe.toString();
+        Nivel nv = Nivel.evaluar(reg);
+
+        boolean primera = !p.contains("ult_alertas");
+        String a0 = p.getString("ult_alertas", ""), p0 = p.getString("ult_personas", ""), n0 = p.getString("ult_nivel", "");
+        p.edit().putString("etag", nuevoEtag == null ? "" : nuevoEtag).remove("error")
+                .putString("ult_alertas", alertas).putString("ult_personas", personas)
+                .putString("ult_nivel", nv.nivel).apply();
+        Icono.poner(this, nv.nivel);
+        actualizarFija();
+        if (primera) return; // primera lectura: solo se toma como referencia
+
+        boolean cambiaAlertas = !alertas.equals(a0), cambiaPersonas = !personas.equals(p0), cambiaNivel = !nv.nivel.equals(n0);
+        String mensaje = ultimoMensaje(base, rama, ruta);
+        boolean semanal = mensaje.toLowerCase(Locale.ROOT).contains("resumen semanal")
+                && !mensaje.equals(p.getString("ult_mensaje", ""));
+        if (!(cambiaAlertas || cambiaPersonas || cambiaNivel || semanal)) return;
+        p.edit().putString("ult_mensaje", mensaje).apply();
+
+        // no avisar a quien hizo el cambio desde su propio móvil
+        String yo = nombreUsuario(p.getString("usuario", ""));
+        if (!cambiaNivel && !yo.isEmpty() && mensaje.startsWith("[" + yo + "]")) return;
+
+        String titulo;
+        if (cambiaNivel && !n0.isEmpty()) {
+            titulo = "CAMBIO DE NIVEL: " + NOMBRES[indice(n0)] + " → " + nv.resumen();
+        } else {
+            titulo = "Nivel " + nv.resumen();
+        }
+        boolean urgente = ("ambar".equals(nv.nivel) || "rojo".equals(nv.nivel)) && (cambiaNivel || cambiaAlertas);
+        mostrar(titulo, mensaje.isEmpty() ? "Registro actualizado" : mensaje, urgente, nv.nivel);
+    }
+
+    private String ultimoMensaje(String base, String rama, String ruta) {
+        try {
+            HttpURLConnection c = pedir(base + "/commits?path=" + ruta + "&sha=" + rama + "&per_page=1", "application/vnd.github+json");
+            if (c.getResponseCode() != 200) return "";
+            JSONArray a = new JSONArray(leer(c.getInputStream()));
+            return a.getJSONObject(0).getJSONObject("commit").optString("message", "").trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String nombreUsuario(String clave) {
+        switch (clave) {
+            case "raul": return "Raúl";
+            case "jorge": return "Jorge";
+            case "cesar": return "César";
+            default: return "";
+        }
+    }
+
+    private static int indice(String nivel) {
+        return Math.max(0, Arrays.asList(Icono.NIVELES).indexOf(nivel));
+    }
+
+    private Notification fija() {
+        SharedPreferences p = prefs();
+        int i = indice(Icono.actual(this));
+        String error = p.getString("error", "");
+        long t = p.getLong("comprobado", 0);
+        String hora = t == 0 ? "" : new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t));
+        String texto = !error.isEmpty() ? error + (hora.isEmpty() ? "" : " · último intento " + hora)
+                : hora.isEmpty() ? "Comprobando el registro…" : "Registro comprobado a las " + hora;
+        return new Notification.Builder(this, CANAL_FIJO)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle("Nivel " + NOMBRES[i])
+                .setContentText(texto)
+                .setColor(COLORES[i])
+                .setOngoing(true)
+                .setShowWhen(false)
+                .setContentIntent(abrirApp())
+                .build();
+    }
+
+    private void actualizarFija() {
+        getSystemService(NotificationManager.class).notify(1, fija());
+    }
+
+    private void mostrar(String titulo, String texto, boolean urgente, String nivel) {
+        Notification.Builder b = new Notification.Builder(this, urgente ? CANAL_URGENTE : CANAL_AVISO)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(titulo)
                 .setContentText(texto)
                 .setStyle(new Notification.BigTextStyle().bigText(texto))
+                .setColor(COLORES[indice(nivel)])
                 .setAutoCancel(true)
                 .setContentIntent(abrirApp());
-        if (titulo.contains("ROJO")) b.setColor(0xFFC62828);
-        else if (titulo.contains("ÁMBAR")) b.setColor(0xFFE36C09);
-        else if (titulo.contains("AMARILLO")) b.setColor(0xFFE0B000);
-        if (prioridad >= 5) b.setCategory(Notification.CATEGORY_ALARM);
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.notify((int) (System.currentTimeMillis() % 1000000) + 10, b.build());
+        if (urgente) b.setCategory(Notification.CATEGORY_ALARM);
+        getSystemService(NotificationManager.class).notify((int) (System.currentTimeMillis() % 1000000) + 10, b.build());
     }
 
     private PendingIntent abrirApp() {
